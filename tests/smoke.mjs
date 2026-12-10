@@ -50,7 +50,7 @@ check('保存后写入 localStorage', saved.length === 1, `len=${saved.length}`)
 check('粘贴公告标题保存时自动清洗', saved[0] && saved[0].name === '某某路排水改造工程', saved[0] && saved[0].name)
 check('原文进曾用名', saved[0] && (saved[0].aliases || '').includes('招标公告'), saved[0] && saved[0].aliases)
 
-// 搜索
+// 检索
 $('.tab[data-view="search"]').click()
 $('#searchInput').value = '某某路'
 $('#btnSearch').click()
@@ -80,7 +80,31 @@ await new Promise((r) => setTimeout(r, 30))
 const bl = JSON.parse(window.localStorage.getItem('project-ledger:blacklist:v1') || '[]')
 check('删除写入黑名单', bl.length === 1, JSON.stringify(bl))
 
-// 示例数据
+// 示例数据 + 我的口径
+$('.tab[data-view="settings"]').click()
+await new Promise((r) => setTimeout(r, 50))
+
+// 我的口径
+$('#cRegion').value = '测试市'
+$('#cDistricts').value = '一区\n二区'
+$('#cCategories').value = '管网\n道路'
+$('#cSubject').value = '市政材料供应'
+$('#btnCfgSave').click()
+await new Promise((r) => setTimeout(r, 50))
+const cfgSaved = JSON.parse(window.localStorage.getItem('project-ledger:config:v1') || '{}')
+check('口径保存到本机', cfgSaved.region === '测试市', cfgSaved.region)
+check('兜底区域自动补回', (cfgSaved.districts || []).includes('未标注'), JSON.stringify(cfgSaved.districts))
+const opts = [...doc.querySelectorAll('#fDistrict option')].map((o) => o.textContent)
+check('筛选下拉跟着口径改', opts.includes('一区') && !opts.includes('甲区'), opts.join('/'))
+
+// AI 助手
+$('.tab[data-view="ai"]').click()
+await new Promise((r) => setTimeout(r, 50))
+const prompts = [...doc.querySelectorAll('#aiBody textarea')].map((t) => t.value)
+check('AI 页给出三段提示词', prompts.length === 3, `n=${prompts.length}`)
+check('提示词用的是自己的口径', prompts[0].includes('测试市') && prompts[0].includes('市政材料供应'), prompts[0].slice(0, 40))
+check('提示词含禁止编造要求', prompts.every((t) => t.includes('未找到') || t.includes('待核对') || t.includes('不要编造')))
+
 $('.tab[data-view="settings"]').click()
 await new Promise((r) => setTimeout(r, 50))
 $('#btnSample').click()
@@ -98,7 +122,7 @@ $('.tab[data-view="import"]').click()
 $('#importText').value = 'https://mp.weixin.qq.com/s/abc 某某镇片区管网工程'
 $('#btnParse').click()
 await new Promise((r) => setTimeout(r, 50))
-check('公众号导入给出判重结果', $('#importResult').textContent.includes('解析结果'), $('#importResult').textContent.slice(0, 80))
+check('公告导入给出判重结果', $('#importResult').textContent.includes('解析结果'), $('#importResult').textContent.slice(0, 80))
 
 console.log(report.join('\n'))
 console.log('\nJS errors:', errors.length ? errors : 'none')
