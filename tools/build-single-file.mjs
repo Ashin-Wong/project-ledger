@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url'
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 
 // 依赖顺序：被依赖的在前
-const MODULES = ['taxonomy.js', 'normalize.js', 'match.js', 'store.js', 'sample.js', 'app.js']
+const MODULES = ['taxonomy.js', 'config.js', 'normalize.js', 'match.js', 'store.js', 'sample.js', 'app.js']
 
 function flatten(file) {
   const code = readFileSync(join(root, 'src', file), 'utf8')

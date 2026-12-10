@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "工地线索台账空白模板：现场建档 + 公众号入库 + 交易平台公告挂靠",
+  "description": "项目线索台账空白模板：AI 检索与整理 + 名称归并 + 自定义项目库（默认不接任何在线表格）",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
     "smoke": "node tools/build-single-file.mjs && node tests/smoke.mjs",
