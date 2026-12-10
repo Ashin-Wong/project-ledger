@@ -622,7 +622,7 @@ function renderAll() {
 /* ---------------- 工具 ---------------- */
 
 function esc(s) {
-  return String(s ?? '').replace(/[&<>\"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+  return String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))
 }
 function escAttr(s) {
   return esc(s)
