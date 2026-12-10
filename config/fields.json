@@ -1,0 +1,25 @@
+{
+  "_note": "字段字典。required=false 的字段留空不得阻塞保存。",
+  "fields": [
+    { "key": "name",        "label": "项目名称",   "type": "text",     "required": true,  "note": "纯文本，不用富文本；清洗后写入" },
+    { "key": "normName",    "label": "规范名称",   "type": "computed", "required": false, "note": "由 normalize() 生成，作为唯一键的一半" },
+    { "key": "district",    "label": "区县",       "type": "select",   "required": true,  "note": "见 taxonomy.districts" },
+    { "key": "cat",         "label": "项目类别",   "type": "select",   "required": true,  "note": "默认「其他」" },
+    { "key": "location",    "label": "建设位置",   "type": "text",     "required": false, "note": "镇街、路段、园区名" },
+    { "key": "owner",       "label": "项目业主",   "type": "text",     "required": false, "note": "建设单位" },
+    { "key": "contractors", "label": "总包单位",   "type": "list",     "required": false, "note": "每条可附标段；空行必须剔除，否则整表校验失败" },
+    { "key": "status",      "label": "跟进状态",   "type": "select",   "required": true,  "note": "与 star 联动" },
+    { "key": "stage",       "label": "公告阶段",   "type": "select",   "required": true,  "note": "系统可判，也可手动锁定" },
+    { "key": "noticeCount", "label": "公告数量",   "type": "number",   "required": false, "note": "由公告匹配维护" },
+    { "key": "lastNotice",  "label": "最新公告日期","type": "date",    "required": false, "note": "由公告匹配维护" },
+    { "key": "noticeUrl",   "label": "公告链接",   "type": "url",      "required": false, "note": "按 v3 路由拼接，见 docs/03" },
+    { "key": "notes",       "label": "跟进备注",   "type": "longtext", "required": false, "note": "手写优先；推送摘要追加在后并标明来源" },
+    { "key": "aliases",     "label": "名称沿革",   "type": "longtext", "required": false, "note": "曾用名，改名时自动追加" },
+    { "key": "progress",    "label": "现场进度",   "type": "multi",    "required": false, "note": "围挡/临建/地勘/开挖/打桩/其他" },
+    { "key": "nextAction",  "label": "下一步动作", "type": "text",     "required": false, "note": "例如「下周约项目部」" },
+    { "key": "remindAt",    "label": "提醒日期",   "type": "date",     "required": false, "note": "到期进日历与逾期清单" },
+    { "key": "source",      "label": "来源",       "type": "select",   "required": true,  "note": "现场/公众号/平台" },
+    { "key": "star",        "label": "重点标记",   "type": "boolean",  "required": false, "note": "仅 status=待跟进 时可用" },
+    { "key": "updatedAt",   "label": "最后更新",   "type": "datetime", "required": true,  "note": "自动维护" }
+  ]
+}
