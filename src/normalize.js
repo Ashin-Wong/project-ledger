@@ -100,7 +100,7 @@ export function normalize(raw) {
   return { key: s, needsReview: false }
 }
 
-/** 唯一键：规范名称 + 区县 */
+/** 唯一键：规范名称 + 区域 */
 export function uniqueKey(name, district) {
   return `${normalize(name).key}::${district ?? ''}`
 }

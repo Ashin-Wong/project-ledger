@@ -24,7 +24,7 @@ export function clear() {
 }
 
 /**
- * 黑名单：删除的记录不允许被再次抓取/导入复活。
+ * 黑名单：删除的记录不允许被再次导入复活。
  * 与项目库分开存，避免"删了又被抓回来"。
  */
 const BLOCK_KEY = 'project-ledger:blacklist:v1'
@@ -57,7 +57,7 @@ export function isBlocked(uniqueKey) {
 
 export function exportCsv(list) {
   const head = [
-    '项目名称', '区县', '项目类别', '建设位置', '项目业主', '总包单位',
+    '项目名称', '区域', '项目类别', '建设位置', '项目业主', '总包单位',
     '跟进状态', '公告阶段', '公告数量', '来源', '重点',
     '下一步动作', '提醒日期', '现场进度', '跟进备注', '最后更新',
   ]

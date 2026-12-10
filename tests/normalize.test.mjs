@@ -32,7 +32,7 @@ test('剥空时保留原名并标记待确认', () => {
   assert.equal(r.needsReview, true)
 })
 
-test('唯一键包含区县', () => {
+test('唯一键包含区域', () => {
   assert.notEqual(uniqueKey('某路工程', '甲区'), uniqueKey('某路工程', '乙区'))
   assert.equal(uniqueKey('某路工程（第一标段）', '甲区'), uniqueKey('某路工程', '甲区'))
 })
