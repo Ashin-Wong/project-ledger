@@ -91,7 +91,7 @@ check('载入 3 条示例', withSample.length === 3, `len=${withSample.length}`)
 // 看板
 $('.tab[data-view="board"]').click()
 await new Promise((r) => setTimeout(r, 50))
-check('看板有统计卡', $('#boardBody').textContent.includes('项目档案'))
+check('看板有统计卡', $('#boardBody').textContent.includes('本项目档案') || $('#boardBody').textContent.includes('项目档案'))
 
 // 导入
 $('.tab[data-view="import"]').click()
