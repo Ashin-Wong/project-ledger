@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>工地线索台账 · 空白模板</title>
+<title>项目线索台账 · 空白模板</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body {
@@ -142,22 +142,23 @@
 
 <header>
   <div class="htop">
-    <div class="logo">桩</div>
-    <div class="tt">工地线索台账<small>现场 · 公众号 · 交易平台　三源合一</small></div>
+    <div class="logo">档</div>
+    <div class="tt">项目线索台账<small id="subTitle">AI 检索 · 名称归并 · 自有项目库</small></div>
   </div>
   <div class="tabs" id="tabs">
-    <button class="tab on" data-view="search">搜索</button>
+    <button class="tab on" data-view="search">检索</button>
     <button class="tab" data-view="library">项目库</button>
     <button class="tab" data-view="follow">跟进</button>
     <button class="tab" data-view="board">看板</button>
-    <button class="tab" data-view="import">公众号导入</button>
+    <button class="tab" data-view="ai">AI 助手</button>
+    <button class="tab" data-view="import">公告导入</button>
     <button class="tab" data-view="settings">设置</button>
   </div>
 </header>
 
 <div class="wrap">
 
-  <!-- 搜索 -->
+  <!-- 检索 -->
   <section id="view-search">
     <div class="searchbox">
       <input id="searchInput" placeholder="输入关键词，可只输半截，例如地名或路段" autocomplete="off">
@@ -196,18 +197,23 @@
     <div id="boardBody"></div>
   </section>
 
-  <!-- 公众号导入 -->
+  <!-- AI 助手 -->
+  <section id="view-ai" style="display:none">
+    <div id="aiBody"></div>
+  </section>
+
+  <!-- 公告导入 -->
   <section id="view-import" style="display:none">
     <div class="card">
-      <h3>粘贴公众号文章链接</h3>
-      <div class="meta">一次可粘多条，一行一条。看到封顶、开工、进场、桩基施工的推送就立即入库。</div>
-      <textarea class="import" id="importText" placeholder="https://mp.weixin.qq.com/s/xxxxx 　项目名可写在同一行后面"></textarea>
+      <h3>粘贴公告或推文链接</h3>
+      <div class="meta">一次可粘多条，一行一条。名称写在链接后面，会更准。</div>
+      <textarea class="import" id="importText" placeholder="https://example.com/notice/xxxxx 　项目名可写在同一行后面"></textarea>
       <div class="btns">
         <button class="btn primary" id="btnParse">解析并判重</button>
         <button class="btn" id="btnClearImport">清空</button>
       </div>
       <div class="hint">
-        本模板不联网抓正文：项目名取自行末补充文字或链接标题。接后端时，由服务端抓正文并抽取项目名、区县、业主，
+        本模板不联网抓正文：项目名取自行末补充文字。接后端时由服务端抓正文并抽取项目名、区域、业主，
         抽不到就留空，不要伪造。
       </div>
     </div>
