@@ -3,12 +3,16 @@ import { normalize, uniqueKey } from './normalize.js'
 import { search } from './match.js'
 import { load, save, clear, block, isBlocked, exportCsv } from './store.js'
 import { SAMPLE } from './sample.js'
+import { loadConfig, saveConfig, resetConfig, parseConfigJson, buildPrompt, noticeHref } from './config.js'
 
 /* ---------------- 状态 ---------------- */
 
 let projects = load()
 let currentId = null
 let view = 'search'
+let cfg = loadConfig()
+
+const FALLBACK = '未标注'
 
 const $ = (id) => document.getElementById(id)
 const el = (tag, cls, text) => {
@@ -53,7 +57,7 @@ function stageTag(stage) {
   return badge(cls, stage)
 }
 
-/* ---------------- 搜索 ---------------- */
+/* ---------------- 检索 ---------------- */
 
 function renderSearch(query = '') {
   const box = $('searchResult')
@@ -104,7 +108,7 @@ function fillFilters() {
     const s = $(id)
     s.innerHTML = `<option value="">${label}</option>` + values.map((v) => `<option>${v}</option>`).join('')
   }
-  fill('fDistrict', '全部区县', TAXONOMY.districts)
+  fill('fDistrict', '全部区域', TAXONOMY.districts)
   fill('fCategory', '全部类别', TAXONOMY.categories)
   fill('fStatus', '全部状态', TAXONOMY.status)
   fill('fStage', '全部阶段', TAXONOMY.stages)
@@ -137,7 +141,7 @@ function renderLibrary() {
   const table = $('libraryTable')
   table.innerHTML = `
     <thead><tr>
-      <th>项目名称</th><th>区县</th><th>状态</th><th>阶段</th><th>提醒</th><th>更新</th>
+      <th>项目名称</th><th>区域</th><th>状态</th><th>阶段</th><th>提醒</th><th>更新</th>
     </tr></thead>`
 
   const tbody = el('tbody')
@@ -241,7 +245,7 @@ function renderBoard() {
     </div>`
 
   const bars = el('div', 'card')
-  bars.appendChild(el('h3', null, '区县分布'))
+  bars.appendChild(el('h3', null, '区域分布'))
   if (!Object.keys(byDistrict).length) {
     bars.appendChild(el('div', 'empty', '还没有档案'))
   } else {
@@ -261,7 +265,7 @@ function renderBoard() {
   )
 }
 
-/* ---------------- 公众号导入 ---------------- */
+/* ---------------- 公告导入 ---------------- */
 
 function parseImport() {
   const raw = $('importText').value.trim()
@@ -298,7 +302,7 @@ function parseImport() {
       if (hit) mergeInto(hit.id, title)
       else createProject(key, { source: '公众号', notes: url ? `公众号：${url}` : '' })
       row.remove()
-      toast(hit ? '已并入' : '已新建，补区县与业主')
+      toast(hit ? '已并入' : '已新建，补区域与业主')
     }
     const skip = el('button', 'btn', '忽略')
     skip.onclick = () => {
@@ -345,7 +349,7 @@ function openDrawer(id) {
       <div class="err" id="errName">项目名称不能为空</div>
     </div>
 
-    <div class="field"><label for="eDistrict">区县</label><select id="eDistrict">${opt(TAXONOMY.districts, p.district)}</select></div>
+    <div class="field"><label for="eDistrict">所属区域</label><select id="eDistrict">${opt(TAXONOMY.districts, p.district)}</select></div>
     <div class="field"><label for="eCat">项目类别</label><select id="eCat">${opt(TAXONOMY.categories, p.cat)}</select></div>
     <div class="field"><label for="eLocation">建设位置</label><input id="eLocation" value="${escAttr(p.location)}"></div>
     <div class="field"><label for="eOwner">项目业主</label><input id="eOwner" value="${escAttr(p.owner)}"></div>
@@ -374,9 +378,7 @@ function openDrawer(id) {
             ? p.notices
                 .map(
                   (n) =>
-                    `<div class="notice"><span class="tag gray">${n.code}</span> ${n.date}
-                     <br><a class="link" target="_blank" rel="noopener"
-                     href="https://ygp.gdzwfw.gov.cn/ggzy-portal/#/jygg/v3/{项目编号}/A/${n.code}">公告原文（占位链接）</a></div>`
+                    `<div class="notice"><span class="tag gray">${esc(n.code)}</span> ${esc(n.date)}${noticeLink(n)}</div>`
                 )
                 .join('')
             : '<div class="meta">暂无公告</div>'
@@ -442,7 +444,7 @@ function saveDrawer() {
   const dup = projects.find(
     (x) => x.id !== p.id && normalize(x.name).key === norm.key && x.district === district
   )
-  if (dup && !confirm(`库内已存在同区县同名项目「${dup.name}」，仍要保存吗？建议并入已有档案。`)) return
+  if (dup && !confirm(`库内已存在同区域同名项目「${dup.name}」，仍要保存吗？建议并入已有档案。`)) return
 
   if (p.name !== name && p.name !== typed) {
     p.aliases = (p.aliases ? p.aliases + '；' : '') + p.name
@@ -484,7 +486,7 @@ function closeDrawer() {
 function deleteProject(id) {
   const p = projects.find((x) => x.id === id)
   if (!p) return
-  if (!confirm(`删除「${p.name}」？删除后抓取与导入不会再出现（已写入黑名单）。`)) return
+  if (!confirm(`删除「${p.name}」？删除后导入与检索不会再出现（已写入黑名单）。`)) return
   block(uniqueKey(p.name, p.district))
   projects = projects.filter((x) => x.id !== id)
   persist()
@@ -497,7 +499,7 @@ function createProject(rawName, extra = {}) {
   const norm = normalize(rawName)
   const name = norm.needsReview ? String(rawName).trim() : norm.key
   const key = norm.key
-  if (key && isBlocked(`${key}::${extra.district ?? '未标注'}`)) {
+  if (key && isBlocked(`${key}::${extra.district ?? FALLBACK}`)) {
     toast('该名称在黑名单中，如需恢复请到设置页')
     return
   }
@@ -505,7 +507,7 @@ function createProject(rawName, extra = {}) {
     id: 'p-' + Math.random().toString(36).slice(2, 9),
     name,
     aliases: name !== String(rawName).trim() ? String(rawName).trim() : '',
-    district: extra.district ?? '未标注',
+    district: extra.district ?? FALLBACK,
     cat: '其他',
     location: '',
     owner: '',
@@ -527,12 +529,158 @@ function createProject(rawName, extra = {}) {
   openDrawer(p.id)
 }
 
+/* ---------------- AI 助手 ---------------- */
+
+const AI_STEPS = [
+  {
+    kind: 'search',
+    title: '第一步 · 让 AI 去检索',
+    tip: '粘给能联网的 AI。它只该给你一张候选表，不该替你决定要不要跟。',
+  },
+  {
+    kind: 'clean',
+    title: '第二步 · 让 AI 洗名称、合并重复',
+    tip: '把第一步的表整段贴在提示词后面。库里有重复项目，几乎都是漏了这一步。',
+  },
+  {
+    kind: 'library',
+    title: '第三步 · 让 AI 整理成台账',
+    tip: '输出的字段与本页「项目库」一一对应，逐行录入或导出 CSV 再回来。',
+  },
+]
+
+function copyText(t, btn) {
+  const done = () => {
+    if (btn) {
+      const old = btn.textContent
+      btn.textContent = '已复制'
+      setTimeout(() => (btn.textContent = old), 1200)
+    }
+    toast('已复制')
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(t).then(done, () => toast('复制失败，请长按选择'))
+  } else {
+    const ta = el('textarea')
+    ta.value = t
+    document.body.appendChild(ta)
+    ta.select()
+    try {
+      document.execCommand('copy')
+      done()
+    } catch {
+      toast('复制失败，请长按选择')
+    }
+    ta.remove()
+  }
+}
+
+function renderAI() {
+  const box = $('aiBody')
+  box.innerHTML = ''
+
+  const head = el('div', 'card')
+  head.innerHTML = `<h3>三段提示词，按顺序喂给 AI</h3>
+    <div class="meta">内容按「设置 → 我的口径」里填的地区、类别、关键词自动生成；改了口径回这里就是新版。</div>`
+  box.appendChild(head)
+
+  AI_STEPS.forEach((s, i) => {
+    const text = buildPrompt(s.kind, cfg)
+    const card = el('div', 'card')
+    card.appendChild(el('h3', null, s.title))
+    card.appendChild(el('div', 'meta', s.tip))
+    const ta = el('textarea', 'import')
+    ta.value = text
+    ta.readOnly = true
+    ta.id = 'prompt-' + s.kind
+    ta.style.marginTop = '8px'
+    ta.style.minHeight = i === 1 ? '190px' : '160px'
+    card.appendChild(ta)
+    const btns = el('div', 'btns')
+    const b = el('button', 'btn primary', '复制这段提示词')
+    b.onclick = () => copyText(text, b)
+    btns.appendChild(b)
+    card.appendChild(btns)
+    box.appendChild(card)
+  })
+
+  box.appendChild(
+    el(
+      'div',
+      'note',
+      '这三段的作用是划边界：只准照抄原文、找不到了写「未找到」、缺字段留空。AI 一旦开始「合理推测」业主和总包，台账就不能用了。'
+    )
+  )
+}
+
 /* ---------------- 设置 ---------------- */
+
+const lines = (s) => String(s || '').split(/\n+/).map((x) => x.trim()).filter(Boolean)
+const commas = (s) => String(s || '').split(/[，,、\s]+/).map((x) => x.trim()).filter(Boolean)
+
+function readConfigForm() {
+  return {
+    region: $('cRegion').value,
+    districts: lines($('cDistricts').value),
+    categories: lines($('cCategories').value),
+    sources: lines($('cSources').value),
+    keywords: commas($('cKeywords').value),
+    subject: $('cSubject').value,
+    noticeUrlTpl: $('cNoticeTpl').value,
+  }
+}
 
 function renderSettings() {
   const box = $('settingsBody')
   const list = JSON.parse(localStorage.getItem('project-ledger:blacklist:v1') || '[]')
   box.innerHTML = `
+    <div class="card">
+      <h3>我的口径</h3>
+      <div class="meta">这里改的是你自己的项目库长什么样。存本机，改完立刻生效；换电脑请用下面的「导出配置」带走。</div>
+
+      <div class="field">
+        <label for="cRegion">地区（一个城市或一个片区）</label>
+        <input id="cRegion" value="${escAttr(cfg.region)}">
+      </div>
+      <div class="field">
+        <label for="cDistricts">区域（一行一个，用于分片跟进）</label>
+        <textarea id="cDistricts">${esc(cfg.districts.join('\n'))}</textarea>
+        <div class="hint">「${FALLBACK}」会自动补回，认不出区域的记录都落这里，不许自由填写。</div>
+      </div>
+      <div class="field">
+        <label for="cCategories">项目类别（一行一个）</label>
+        <textarea id="cCategories">${esc(cfg.categories.join('\n'))}</textarea>
+      </div>
+      <div class="field">
+        <label for="cSources">来源（一行一个）</label>
+        <textarea id="cSources">${esc(cfg.sources.join('\n'))}</textarea>
+      </div>
+      <div class="field">
+        <label for="cSubject">我是做什么的（一句话，写进提示词）</label>
+        <input id="cSubject" value="${escAttr(cfg.subject)}" placeholder="例如：市政管网材料供应；或者：厂房钢结构安装">
+      </div>
+      <div class="field">
+        <label for="cKeywords">关注关键词（逗号分隔）</label>
+        <input id="cKeywords" value="${escAttr(cfg.keywords.join('，'))}" placeholder="例如：排水，管网，基坑">
+      </div>
+      <div class="field">
+        <label for="cNoticeTpl">公告链接模板（可留空）</label>
+        <input id="cNoticeTpl" value="${escAttr(cfg.noticeUrlTpl)}" placeholder="https://你的平台/#/notice/{code}">
+        <div class="hint">支持 {code} 与 {id}。留空时公告只显示编号与日期，不生成假链接。</div>
+      </div>
+
+      <div class="btns">
+        <button class="btn primary" id="btnCfgSave">保存口径</button>
+        <button class="btn" id="btnCfgExport">导出配置</button>
+        <button class="btn" id="btnCfgImport">从下面文本框导入</button>
+        <button class="btn danger" id="btnCfgReset">恢复默认</button>
+      </div>
+      <div class="field">
+        <label for="cJson">配置 JSON（导出看这里，导入贴这里）</label>
+        <textarea id="cJson" style="min-height:120px;font-size:12px"></textarea>
+      </div>
+    </div>
+
     <div class="card">
       <h3>数据</h3>
       <div class="meta">当前 ${projects.length} 条档案，存在本机浏览器。</div>
@@ -544,9 +692,43 @@ function renderSettings() {
     </div>
     <div class="card">
       <h3>已排除项目（黑名单 ${list.length} 条）</h3>
-      <div class="meta">删除过的项目记在这里，抓取、导入、检索前都会先校验。</div>
+      <div class="meta">删除过的项目记在这里，导入、检索前都会先校验。</div>
       <div id="blockList"></div>
     </div>`
+
+  $('btnCfgSave').onclick = () => {
+    cfg = saveConfig(readConfigForm())
+    fillFilters()
+    renderAll()
+    renderSettings()
+    toast('口径已保存')
+  }
+
+  $('btnCfgExport').onclick = () => {
+    $('cJson').value = JSON.stringify(cfg, null, 2)
+    toast('已填入下方文本框，可复制保存')
+  }
+
+  $('btnCfgImport').onclick = () => {
+    try {
+      cfg = saveConfig(parseConfigJson($('cJson').value))
+      fillFilters()
+      renderAll()
+      renderSettings()
+      toast('已导入')
+    } catch (e) {
+      toast('JSON 不对：' + e.message)
+    }
+  }
+
+  $('btnCfgReset').onclick = () => {
+    if (!confirm('恢复成默认占位口径（示例市 / 甲区乙区丙区）？你的项目数据不受影响。')) return
+    cfg = resetConfig()
+    fillFilters()
+    renderAll()
+    renderSettings()
+    toast('已恢复默认')
+  }
 
   $('btnExport').onclick = () => {
     const blob = new Blob([exportCsv(projects)], { type: 'text/csv;charset=utf-8' })
@@ -597,7 +779,7 @@ function renderSettings() {
 
 /* ---------------- 路由 ---------------- */
 
-const VIEWS = ['search', 'library', 'follow', 'board', 'import', 'settings']
+const VIEWS = ['search', 'library', 'follow', 'board', 'ai', 'import', 'settings']
 
 function switchView(next) {
   view = next
@@ -614,12 +796,20 @@ function renderAll() {
   renderLibrary()
   renderFollow()
   renderBoard()
+  if (view === 'ai') renderAI()
   if (view === 'settings') renderSettings()
   const q = $('searchInput').value.trim()
   if (view === 'search' && q) renderSearch(q)
 }
 
 /* ---------------- 工具 ---------------- */
+
+/** 公告链接走用户配的模板；没配就只显示编号与日期，不造占位链接 */
+function noticeLink(n) {
+  const href = noticeHref(n, cfg)
+  if (!href) return ''
+  return `<br><a class="link" target="_blank" rel="noopener" href="${esc(href)}">公告原文</a>`
+}
 
 function esc(s) {
   return String(s ?? '')
@@ -635,7 +825,10 @@ function escAttr(s) {
 /* ---------------- 启动 ---------------- */
 
 function init() {
+  cfg = loadConfig()
   fillFilters()
+  const sub = $('subTitle')
+  if (sub) sub.textContent = `${cfg.region} · AI 检索 · 名称归并 · 自有项目库`
 
   $('tabs').addEventListener('click', (e) => {
     const tab = e.target.closest('.tab')
