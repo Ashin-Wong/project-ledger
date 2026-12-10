@@ -17,7 +17,7 @@ test('运行时枚举与 config JSON 保持一致', () => {
   assert.deepEqual(TAXONOMY.sources, json.sources, 'sources 不一致')
 })
 
-test('区县枚举包含「未标注」兜底项', () => {
+test('区域枚举包含「未标注」兜底项', () => {
   assert.ok(TAXONOMY.districts.includes('未标注'))
 })
 
